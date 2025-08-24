@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CinePlus - Gestor de Películas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .movie-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .movie-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        }
+        .modal {
+            transition: opacity 0.3s ease;
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        body {
+            background: linear-gradient(135deg, #0c0c0c 0%, #1a1a1a 100%);
+            color: #ffffff;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <header class="bg-black bg-opacity-90 text-white shadow-lg border-b border-red-600">
+        <div class="container mx-auto px-4 py-6">
+            <div class="flex justify-between items-center">
+                <h1 class="text-3xl font-bold flex items-center" style="outline: rgb(0, 0, 0) dotted 3px; outline-offset: 1px;">
+                    <i class="fas fa-film mr-3 text-red-600"></i>
+                    <span class="bg-gradient-to-r from-red-600 to-red-800 bg-clip-text text-transparent">CinePlus</span>
+                </h1>
+                <button onclick="openAddModal()" class="bg-red-600 text-white px-6 py-2 rounded-lg font-semibold hover:bg-red-700 transition-colors border border-red-500">
+                    <i class="fas fa-plus mr-2"></i>Agregar Película
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8">
+        <div class="mb-8 bg-gray-900 rounded-lg shadow p-6 border border-gray-700">
+            <div class="flex flex-col md:flex-row gap-4">
+                <input type="text" id="searchInput" placeholder="Buscar películas..." 
+                       class="flex-1 px-4 py-2 bg-gray-800 border border-gray-700 text-white rounded-lg focus:ring-2 focus:ring-red-600 focus:border-transparent placeholder-gray-400">
+                <select id="genreFilter" class="px-4 py-2 bg-gray-800 border border-gray-700 text-white rounded-lg focus:ring-2 focus:ring-red-600">
+                    <option value="">Todos los géneros</option>
+                    <option value="Acción">Acción</option>
+                    <option value="Comedia">Comedia</option>
+                    <option value="Drama">Drama</option>
+                    <option value="Ciencia Ficción">Ciencia Ficción</option>
+                    <option value="Terror">Terror</option>
+                    <option value="Romance">Romance</option>
+                </select>
+                <select id="ratingFilter" class="px-4 py-2 bg-gray-800 border border-gray-700 text-white rounded-lg focus:ring-2 focus:ring-red-600">
+                    <option value="">Todas las calificaciones</option>
+                    <option value="5">5 Estrellas</option>
+                    <option value="4">4+ Estrellas</option>
+                    <option value="3">3+ Estrellas</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Movies Grid -->
+        <div id="moviesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <!-- Las películas se cargarán aquí dinámicamente -->
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="text-center py-12 hidden">
+            <i class="fas fa-film text-gray-600 text-6xl mb-4"></i>
+            <h3 class="text-2xl font-semibold text-gray-400 mb-2">No hay películas</h3>
+            <p class="text-gray-500 mb-4">Agrega tu primera película para comenzar</p>
+            <button onclick="openAddModal()" class="bg-red-600 text-white px-6 py-2 rounded-lg hover:bg-red-700 border border-red-500">
+                Agregar Primera Película
+            </button>
+        </div>
+    </main>
+
+    <!-- Add/Edit Movie Modal -->
+    <div id="movieModal" class="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center p-4 z-50 hidden modal">
+        <div class="bg-gray-900 rounded-lg shadow-xl w-full max-w-md mx-4 border border-gray-700">
+            <div class="bg-red-600 text-white p-6 rounded-t-lg border-b border-red-500">
+                <h2 class="text-2xl font-bold" id="modalTitle">Agregar Película</h2>
+            </div>
+            <div class="p-6">
+                <form id="movieForm" class="space-y-4">
+                    <input type="hidden" id="movieId">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-1">Título *</label>
+                        <input type="text" id="title" required 
+                               class="w-full px-3 py-2 bg-gray-800 border border-gray-700 text-white rounded-lg focus:ring-2 focus:ring-red-600 focus:border-transparent">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-1">Género *</label>
+                        <select id="genre" required 
+                                class="w-full px-3 py-2 bg-gray-800 border border-gray-700 text-white rounded-lg focus:ring-2 focus:ring-red-600 focus:border-transparent">
+                            <option value="">Seleccionar género</option>
+                            <option value="Acción">Acción</option>
+                            <option value="Comedia">Comedia</option>
+                            <option value="Drama">Drama</option>
+                            <option value="Ciencia Ficción">Ciencia Ficción</option>
+                            <option value="Terror">Terror</option>
+                            <option value="Romance">Romance</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-1">Año *</label>
+                        <input type="number" id="year" min="1900" max="2030" required 
+                               class="w-full px-3 py-2 bg-gray-800 border border-gray-700 text-white rounded-lg focus:ring-2 focus:ring-red-600 focus:border-transparent">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-1">Director</label>
+                        <input type="text" id="director" 
+                               class="w-full px-3 py-2 bg-gray-800 border border-gray-700 text-white rounded-lg focus:ring-2 focus:ring-red-600 focus:border-transparent">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-1">Calificación (1-5)</label>
+                        <div class="flex space-x-1">
+                            <span class="text-2xl cursor-pointer text-gray-400 hover:text-yellow-400" onclick="setRating(1)">☆</span>
+                            <span class="text-2xl cursor-pointer text-gray-400 hover:text-yellow-400" onclick="setRating(2)">☆</span>
+                            <span class="text-2xl cursor-pointer text-gray-400 hover:text-yellow-400" onclick="setRating(3)">☆</span>
+                            <span class="text-2xl cursor-pointer text-gray-400 hover:text-yellow-400" onclick="setRating(4)">☆</span>
+                            <span class="text-2xl cursor-pointer text-gray-400 hover:text-yellow-400" onclick="setRating(5)">☆</span>
+                        </div>
+                        <input type="hidden" id="rating" value="0">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-1">Sinopsis</label>
+                        <textarea id="synopsis" rows="3" 
+                                  class="w-full px-3 py-2 bg-gray-800 border border-gray-700 text-white rounded-lg focus:ring-2 focus:ring-red-600 focus:border-transparent"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="flex justify-end space-x-3 p-6 border-t border-gray-700">
+                <button onclick="closeModal()" class="px-4 py-2 text-gray-400 hover:text-white">
+                    Cancelar
+                </button>
+                <button onclick="saveMovie()" class="bg-red-600 text-white px-6 py-2 rounded-lg hover:bg-red-700 border border-red-500">
+                    Guardar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Movie Details Modal -->
+    <div id="detailsModal" class="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center p-4 z-50 hidden modal">
+        <div class="bg-gray-900 rounded-lg shadow-xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto border border-gray-700">
+            <div class="bg-red-600 text-white p-6 rounded-t-lg border-b border-red-500">
+                <h2 class="text-2xl font-bold" id="detailsTitle"></h2>
+                <p class="text-red-200" id="detailsSubtitle"></p>
+            </div>
+            <div class="p-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                    <div class="md:col-span-1">
+                        <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/395eb1bf-f00b-41a8-b3a3-93d25ae174cb.png" 
+                             alt="Portada de película con diseño cinematográfico moderno" 
+                             class="w-full h-64 md:h-80 object-cover rounded-lg shadow-md border border-gray-600"
+                             onerror="this.src='https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/11d4de7c-024b-4dbc-a9f0-664ddf4be41e.png'">
+                    </div>
+                    <div class="md:col-span-2">
+                        <div class="space-y-3 text-gray-300">
+                            <div>
+                                <span class="font-semibold text-white">Género:</span>
+                                <span id="detailsGenre"></span>
+                            </div>
+                            <div>
+                                <span class="font-semibold text-white">Año:</span>
+                                <span id="detailsYear"></span>
+                            </div>
+                            <div>
+                                <span class="font-semibold text-white">Director:</span>
+                                <span id="detailsDirector"></span>
+                            </div>
+                            <div>
+                                <span class="font-semibold text-white">Calificación:</span>
+                                <span id="detailsRating"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="text-lg font-semibold mb-2 text-white">Sinopsis</h3>
+                    <p id="detailsSynopsis" class="text-gray-300 leading-relaxed"></p>
+                </div>
+            </div>
+            <div class="flex justify-end space-x-3 p-6 border-t border-gray-700">
+                <button onclick="closeDetailsModal()" class="px-4 py-2 text-gray-400 hover:text-white">
+                    Cerrar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Datos de ejemplo
+        let movies = JSON.parse(localStorage.getItem('movies')) || [
+            {
+                id: 1,
+                title: "El Padrino",
+                genre: "Drama",
+                year: 1972,
+                director: "Francis Ford Coppola",
+                rating: 5,
+                synopsis: "La historia de la familia Corleone, una de las dinastías criminales más poderosas de Estados Unidos."
+            },
+            {
+                id: 2,
+                title: "Pulp Fiction",
+                genre: "Acción",
+                year: 1994,
+                director: "Quentin Tarantino",
+                rating: 5,
+                synopsis: "Las vidas de dos matones, un boxeador y varios criminales se entrelazan en Los Ángeles."
+            },
+            {
+                id: 3,
+                title: "Forrest Gump",
+                genre: "Drama",
+                year: 1994,
+                director: "Robert Zemeckis",
+                rating: 4,
+                synopsis: "La vida de Forrest Gump, un hombre con un coeficiente intelectual bajo pero un gran corazón."
+            }
+        ];
+
+        // Funciones principales
+        function renderMovies() {
+            const grid = document.getElementById('moviesGrid');
+            const emptyState = document.getElementById('emptyState');
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const genreFilter = document.getElementById('genreFilter').value;
+            const ratingFilter = document.getElementById('ratingFilter').value;
+
+            const filteredMovies = movies.filter(movie => {
+                const matchesSearch = movie.title.toLowerCase().includes(searchTerm) || 
+                                     movie.director.toLowerCase().includes(searchTerm);
+                const matchesGenre = !genreFilter || movie.genre === genreFilter;
+                const matchesRating = !ratingFilter || movie.rating >= parseInt(ratingFilter);
+                
+                return matchesSearch && matchesGenre && matchesRating;
+            });
+
+            if (filteredMovies.length === 0) {
+                grid.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            grid.classList.remove('hidden');
+            emptyState.classList.add('hidden');
+            
+            grid.innerHTML = filteredMovies.map(movie => `
+                <div class="movie-card bg-gray-800 rounded-lg shadow-md overflow-hidden border border-gray-700">
+                    <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/a2e50248-6427-4720-b710-732039922a89.png" 
+                         alt="Portada de la película ${movie.title} - ${movie.genre} del año ${movie.year}"
+                         class="w-full h-48 object-cover border-b border-gray-700"
+                         onerror="this.src='https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/119d694e-a547-468b-b49c-08a15682012a.png'">
+                    <div class="p-4">
+                        <h3 class="font-semibold text-lg mb-2 truncate text-white">${movie.title}</h3>
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-sm text-gray-400">${movie.genre}</span>
+                            <span class="text-sm text-gray-400">${movie.year}</span>
+                        </div>
+                        <div class="flex items-center mb-3">
+                            ${generateStars(movie.rating)}
+                            <span class="text-sm text-gray-400 ml-2">(${movie.rating}/5)</span>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button onclick="viewMovie(${movie.id})" class="flex-1 bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700 border border-blue-500">
+                                <i class="fas fa-eye mr-1"></i>Ver
+                            </button>
+                            <button onclick="editMovie(${movie.id})" class="flex-1 bg-yellow-600 text-white px-3 py-1 rounded text-sm hover:bg-yellow-700 border border-yellow-500">
+                                <i class="fas fa-edit mr-1"></i>Editar
+                            </button>
+                            <button onclick="deleteMovie(${movie.id})" class="flex-1 bg-red-600 text-white px-3 py-1 rounded text-sm hover:bg-red-700 border border-red-500">
+                                <i class="fas fa-trash mr-1"></i>Eliminar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function generateStars(rating) {
+            let stars = '';
+            for (let i = 1; i <= 5; i++) {
+                stars += i <= rating ? '<span class="text-yellow-400">★</span>' : '<span class="text-gray-400">☆</span>';
+            }
+            return stars;
+        }
+
+        function openAddModal() {
+            document.getElementById('modalTitle').textContent = 'Agregar Película';
+            document.getElementById('movieForm').reset();
+            document.getElementById('movieId').value = '';
+            document.getElementById('rating').value = '0';
+            document.getElementById('movieModal').classList.remove('hidden');
+        }
+
+        function editMovie(id) {
+            const movie = movies.find(m => m.id === id);
+            if (movie) {
+                document.getElementById('modalTitle').textContent = 'Editar Película';
+                document.getElementById('movieId').value = movie.id;
+                document.getElementById('title').value = movie.title;
+                document.getElementById('genre').value = movie.genre;
+                document.getElementById('year').value = movie.year;
+                document.getElementById('director').value = movie.director;
+                document.getElementById('rating').value = movie.rating;
+                document.getElementById('synopsis').value = movie.synopsis;
+                document.getElementById('movieModal').classList.remove('hidden');
+            }
+        }
+
+        function viewMovie(id) {
+            const movie = movies.find(m => m.id === id);
+            if (movie) {
+                document.getElementById('detailsTitle').textContent = movie.title;
+                document.getElementById('detailsSubtitle').textContent = `${movie.genre} • ${movie.year}`;
+                document.getElementById('detailsGenre').textContent = movie.genre;
+                document.getElementById('detailsYear').textContent = movie.year;
+                document.getElementById('detailsDirector').textContent = movie.director || 'No especificado';
+                document.getElementById('detailsRating').textContent = `${movie.rating}/5 ${generateStars(movie.rating)}`;
+                document.getElementById('detailsSynopsis').textContent = movie.synopsis || 'Sin sinopsis disponible.';
+                document.getElementById('detailsModal').classList.remove('hidden');
+            }
+        }
+
+        function saveMovie() {
+            const form = document.getElementById('movieForm');
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+
+            const movieData = {
+                id: document.getElementById('movieId').value || Date.now(),
+                title: document.getElementById('title').value,
+                genre: document.getElementById('genre').value,
+                year: parseInt(document.getElementById('year').value),
+                director: document.getElementById('director').value,
+                rating: parseInt(document.getElementById('rating').value),
+                synopsis: document.getElementById('synopsis').value
+            };
+
+            if (document.getElementById('movieId').value) {
+                // Editar película existente
+                const index = movies.findIndex(m => m.id === parseInt(document.getElementById('movieId').value));
+                if (index !== -1) {
+                    movies[index] = movieData;
+                }
+            } else {
+                // Agregar nueva película
+                movies.push(movieData);
+            }
+
+            localStorage.setItem('movies', JSON.stringify(movies));
+            closeModal();
+            renderMovies();
+            showNotification('Película guardada correctamente', 'success');
+        }
+
+        function deleteMovie(id) {
+            if (confirm('¿Estás seguro de que quieres eliminar esta película?')) {
+                movies = movies.filter(movie => movie.id !== id);
+                localStorage.setItem('movies', JSON.stringify(movies));
+                renderMovies();
+                showNotification('Película eliminada correctamente', 'success');
+            }
+        }
+
+        function setRating(rating) {
+            document.getElementById('rating').value = rating;
+            const stars = document.querySelectorAll('#movieForm .text-2xl');
+            stars.forEach((star, index) => {
+                star.textContent = index < rating ? '★' : '☆';
+                star.className = `text-2xl cursor-pointer ${index < rating ? 'text-yellow-400' : 'text-gray-400'} hover:text-yellow-400`;
+            });
+        }
+
+        function closeModal() {
+            document.getElementById('movieModal').classList.add('hidden');
+        }
+
+        function closeDetailsModal() {
+            document.getElementById('detailsModal').classList.add('hidden');
+        }
+
+        function showNotification(message, type) {
+            
+            const toast = document.createElement('div');
+            toast.className = `fixed top-4 right-4 px-6 py-3 rounded-lg shadow-lg text-white font-semibold border ${
+                type === 'success' ? 'bg-green-600 border-green-500' : 'bg-red-600 border-red-500'
+            }`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+
+            setTimeout(() => {
+                toast.remove();
+            }, 3000);
+        }
+
+        document.getElementById('searchInput').addEventListener('input', renderMovies);
+        document.getElementById('genreFilter').addEventListener('change', renderMovies);
+        document.getElementById('ratingFilter').addEventListener('change', renderMovies);
+
+        document.addEventListener('DOMContentLoaded', function() {
+            renderMovies();
+        });
+    </script>
+</body>
+</html>
+
